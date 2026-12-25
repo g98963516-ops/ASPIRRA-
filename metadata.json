@@ -1,0 +1,6 @@
+{
+  "name": "ASPIRRA",
+  "description": "Your Preparation. Your Progress. A premium JEE preparation and student productivity platform with study planner, syllabus tracker, tests analytics, focus studio, habits, revision engine, and private relief space.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
