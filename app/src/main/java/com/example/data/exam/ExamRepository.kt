@@ -65,15 +65,23 @@ class ExamRepository(private val db: AspirraDatabase) {
         if (examDao.countBlueprints() == 0) {
             examDao.upsertBlueprints(ExamBlueprintCatalog.buildDefaultBlueprints())
         }
+        val seedBundles = OriginalQuestionBank.buildSeedBundles()
         if (examDao.countQuestions() == 0) {
-            val bundles = OriginalQuestionBank.buildSeedBundles()
-            examDao.upsertQuestions(bundles.map { it.question })
-            examDao.upsertQuestionAnswers(bundles.map { it.answer })
+            examDao.upsertQuestions(seedBundles.map { it.question })
+            examDao.upsertQuestionAnswers(seedBundles.map { it.answer })
         } else {
-            // Non-destructive upgrade from DB v3 -> v4: populate diagramVectorKey/hint on existing seeded orig_* rows without wiping user bookmarks or history
-            val seedById = OriginalQuestionBank.buildSeedBundles().associateBy { it.question.id }
-            val existing = examDao.getQuestionsByIds(seedById.keys.toList())
-            val patches = existing.mapNotNull { cur ->
+            // Non-destructive upgrade: insert newly added verified orig_* questions AND patch diagramVectorKey/hint
+            // on existing seeded rows without wiping user bookmarks, sessions, or history.
+            val seedById = seedBundles.associateBy { it.question.id }
+            val existingById = examDao.getQuestionsByIds(seedById.keys.toList()).associateBy { it.id }
+
+            val missingBundles = seedBundles.filter { it.question.id !in existingById }
+            if (missingBundles.isNotEmpty()) {
+                examDao.upsertQuestions(missingBundles.map { it.question })
+                examDao.upsertQuestionAnswers(missingBundles.map { it.answer })
+            }
+
+            val patches = existingById.values.mapNotNull { cur ->
                 val seed = seedById[cur.id]?.question ?: return@mapNotNull null
                 if (cur.diagramVectorKey.isBlank() && seed.diagramVectorKey.isNotBlank()) {
                     cur.copy(

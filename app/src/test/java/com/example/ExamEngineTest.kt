@@ -136,8 +136,8 @@ class ExamEngineTest {
     @Test
     fun questionBank_hasZeroUnlicensedPyqsAndUniqueIds() {
         val bundles = OriginalQuestionBank.buildSeedBundles()
-        assertEquals(36, bundles.size)
-        assertEquals(36, bundles.map { it.question.id }.toSet().size)
+        assertEquals(90, bundles.size)
+        assertEquals(90, bundles.map { it.question.id }.toSet().size)
         assertTrue(bundles.all { it.question.contentKind == "ORIGINAL_PRACTICE" })
         assertTrue(bundles.none { it.question.contentKind == "LICENSED_PYQ" })
         val sources = OriginalQuestionBank.buildOfficialPyqSources()
@@ -145,19 +145,22 @@ class ExamEngineTest {
     }
 
     @Test
-    fun realBankCoverage_honestlyReportsNotReadyFor75QuestionMainMock() {
+    fun realBankCoverage_has27VerifiedPerSubjectForMainAndUnlocks75QuestionMock() {
         val bundles = OriginalQuestionBank.buildSeedBundles()
         val questions = bundles.map { it.question }
         val ansIds = bundles.map { it.answer.questionId }.toSet()
         val coverage = ExamScoringAndSelectionEngine.computeCoverage(questions, ansIds)
 
-        assertEquals(36, coverage.totalValid)
-        assertEquals(36, coverage.originalPracticeCount)
+        assertEquals(90, coverage.totalValid)
+        assertEquals(90, coverage.originalPracticeCount)
         assertEquals(0, coverage.officialPyqCount)
-        assertEquals(27, coverage.mainCompatibleValid)
-        assertEquals(27, coverage.mainTotalAvailable)
-        assertFalse(coverage.isMainFullMockReady)
-        assertTrue(coverage.isMainSubjectReady.values.all { !it })
+        assertEquals(81, coverage.mainCompatibleValid) // 27 Physics + 27 Chemistry + 27 Mathematics
+        listOf("PHYSICS", "CHEMISTRY", "MATHEMATICS").forEach { subj ->
+            assertEquals(27, questions.count { (it.examType == "BOTH" || it.examType == "JEE_MAIN") && it.subject == subj })
+        }
+        assertEquals(75, coverage.mainTotalAvailable)
+        assertTrue(coverage.isMainFullMockReady)
+        assertTrue(coverage.isMainSubjectReady.values.all { it })
 
         val sections = ExamBlueprintCatalog.buildJeeMainSectionsForSubjects(listOf("PHYSICS", "CHEMISTRY", "MATHEMATICS"))
         val assembled = ExamScoringAndSelectionEngine.assembleTest(
@@ -171,9 +174,10 @@ class ExamEngineTest {
             recentlyUsedQuestionIds = emptySet(),
             verifiedAnswerQuestionIds = ansIds,
         )
-        assertEquals(27, assembled.questions.size)
-        assertTrue(assembled.isShortageAdjusted)
-        assertFalse(assembled.isOfficialFullSimulation)
+        assertEquals(75, assembled.questions.size)
+        assertEquals(75, assembled.questions.map { it.id }.toSet().size)
+        assertFalse(assembled.isShortageAdjusted)
+        assertTrue(assembled.isOfficialFullSimulation)
     }
 
     @Test
