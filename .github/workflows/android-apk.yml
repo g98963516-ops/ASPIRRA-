@@ -25,11 +25,14 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-sdk-licenses: true
-
+      -       - name: Create Android SDK Licenses
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT/licenses"
+          echo "8933bad16c34b8d4cf4b8d7ca915a883901b0f27" > "$ANDROID_SDK_ROOT/licenses/android-sdk-license"
+          echo "d56f5187473751e9f9a1b6597808be9c8ca5c889" >> "$ANDROID_SDK_ROOT/licenses/android-sdk-license"
+          
       - name: Build Debug APK
         env:
           GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx3g"
